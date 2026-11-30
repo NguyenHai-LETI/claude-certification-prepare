@@ -49,19 +49,19 @@ Mỗi kịch bản là một bối cảnh sản phẩm, kèm một nhóm câu h�
 **Sơ đồ: Năm domain gom vào ba việc, nặng nhất là dựng agent và tool**
 _Năm domain của CCAR-F chia ba nhóm việc: dựng agent và tool gồm Domain 1 Agentic Architecture 27% và Domain 2 Tool Design và MCP 18%; viết chỉ dẫn cho Claude gồm Domain 3 Claude Code Configuration 20% và Domain 4 Prompt và Structured Output 20%; giữ kết quả đáng tin gồm Domain 5 Context Management và Reliability 15%. Thanh ngang dài theo tỉ trọng_
 
-- **DỰNG AGENT VÀ TOOL**
-- **1. Agentic Architecture**: vòng lặp, subagent, hook, session
-- **27%**
-- **2. Tool Design & MCP**: mô tả tool, isError, MCP server
-- **18%**
-- **VIẾT CHỈ DẪN CHO CLAUDE**
-- **3. Claude Code Configuration**: CLAUDE.md, skill, plan mode, CI
-- **20%**
-- **4. Prompt & Structured Output**: few-shot, JSON schema, batch
-- **20%**
-- **GIỮ KẾT QUẢ ĐÁNG TIN**
-- **5. Context Management & Reliability**: context dài, chuyển cho người, lỗi giữa agent, người duyệt, nguồn
-- **15%**
+```
+DỰNG AGENT VÀ TOOL (45%)
+  D1 Agentic Architecture          ███████████████████████████  27%  vòng lặp, subagent, hook, session
+  D2 Tool Design & MCP             ██████████████████           18%  mô tả tool, isError, MCP server
+
+VIẾT CHỈ DẪN CHO CLAUDE (40%)
+  D3 Claude Code Configuration     ████████████████████         20%  CLAUDE.md, skill, plan mode, CI
+  D4 Prompt & Structured Output    ████████████████████         20%  few-shot, JSON schema, batch
+
+GIỮ KẾT QUẢ ĐÁNG TIN (15%)
+  D5 Context Mgmt & Reliability    ███████████████              15%  context dài, chuyển cho người,
+                                                                     lỗi giữa agent, người duyệt, nguồn
+```
 
 ## Domain 1: Agentic Architecture & Orchestration
 
@@ -78,18 +78,28 @@ Code biết khi nào lặp tiếp, khi nào dừng nhờ field **`stop_reason`**
 **Sơ đồ: Chỉ end_turn thoát vòng lặp; ba giá trị còn lại đều quay lại gọi Claude lần nữa**
 _Vòng lặp agent: code gọi Claude, đọc stop_reason; tool_use, max_tokens, pause_turn quay lại gọi tiếp, end_turn thoát_
 
-- gọi Claude lần nữa
-- **Code gọi Claude**: gửi đủ lịch sử
-- **Claude trả lời**: kèm stop_reason
-- **tool_use**
-- **max_tokens**
-- **pause_turn**
-- **end_turn**
-- **Code chạy tool**: thêm nguyên phản hồi vào lịch sử,
-- rồi tool_result có tool_use_id khớp
-- **Gọi tiếp để viết nốt**: hoặc tăng giới hạn độ dài
-- **Gửi lại phản hồi**: để server tool làm tiếp
-- **Dùng câu trả lời, thoát vòng lặp**
+```
+┌──────────────────────────────────────────────────────────────────┐
+│                                                                  │
+▼                                                                  │
+Code gọi Claude (gửi đủ lịch sử)                                   │
+        │                                                          │
+        ▼                                                          │
+Claude trả lời, kèm stop_reason                                    │
+        │                                                          │
+        ├── tool_use   → Code chạy tool: thêm nguyên phản hồi      │
+        │                vào lịch sử, rồi tool_result có           │
+        │                tool_use_id khớp ─────────────────────────┤
+        │                                                          │
+        ├── max_tokens → Gọi tiếp để viết nốt,                     │
+        │                hoặc tăng giới hạn độ dài ────────────────┤
+        │                                                          │
+        ├── pause_turn → Gửi lại phản hồi để server tool           │
+        │                làm tiếp ─────────────────────────────────┘
+        │                     (cả ba nhánh trên: gọi Claude lần nữa)
+        │
+        └── end_turn   → Dùng câu trả lời, THOÁT vòng lặp
+```
 
 > **Bẫy đề**
 >
@@ -110,17 +120,25 @@ Một **agent điều phối** (**coordinator**) nhận yêu cầu, chia thành 
 **Sơ đồ: Mọi trao đổi đi qua agent điều phối; subagent chỉ biết những gì ghi trong prompt giao việc**
 _Agent điều phối giao việc cho ba subagent trong cùng một phản hồi, kết quả quay về agent điều phối, các subagent không gọi thẳng nhau_
 
-- Yêu cầu
-- **Agent điều phối**: chia việc, giao việc,
-- gộp và kiểm kết quả
-- tool Task được phép
-- **Lịch sử riêng**: subagent không thấy
-- **CHẠY SONG SONG**: gọi trong cùng một phản hồi
-- **Subagent**: chỉ biết prompt giao việc
-- **Subagent**: chỉ biết prompt giao việc
-- **Subagent**: chỉ biết prompt giao việc
-- **không gọi thẳng nhau**: prompt giao việc
-- kết quả
+```
+                         Yêu cầu
+                            │
+                            ▼
+        ┌──────────────────────────────────────────┐
+        │ AGENT ĐIỀU PHỐI                          │
+        │ chia việc, giao việc, gộp và kiểm kết quả│
+        │ - tool Task phải được phép               │
+        │ - lịch sử riêng: subagent KHÔNG thấy     │
+        └──────────────────────────────────────────┘
+           │            │            │      ▲
+     prompt giao việc (gọi cả ba trong     │
+     CÙNG MỘT phản hồi → chạy song song)   │ kết quả
+           ▼            ▼            ▼      │ (mọi trao đổi đi qua
+       Subagent     Subagent     Subagent ──┘  agent điều phối)
+
+  - Mỗi subagent chỉ biết prompt giao việc của nó
+  - Các subagent KHÔNG gọi thẳng nhau
+```
 
 ### Chặn bằng code hay dặn trong prompt
 
@@ -317,20 +335,16 @@ Ngoài các cấp CLAUDE.md, bạn cần biết thêm bốn chuyện.
 **Sơ đồ: Mọi cấp CLAUDE.md nối vào cùng context; thư mục con và rule chỉ nạp khi Claude đụng tới file**
 _Năm nguồn hướng dẫn của Claude Code: ba nạp lúc mở session, hai nạp khi Claude đụng tới file, tất cả nối vào cùng một context_
 
-- **NẠP LÚC MỞ SESSION**
-- **~/.claude/CLAUDE.md**: chỉ máy bạn
-- **CLAUDE.md gốc repo**: commit, cả nhóm thấy
-- **CLAUDE.md thư mục đang mở**: và thư mục cha
-- **NẠP KHI CLAUDE ĐỤNG TỚI FILE**
-- **CLAUDE.md thư mục con**: file trong thư mục đó
-- **.claude/rules/ có paths**: file khớp mẫu glob
-- **Context**: riêng bạn
-- quy ước nhóm
-- thư mục đang mở
-- nối lại với nhau,
-- không ghi đè
-- thư mục con
-- rule khớp file
+```
+NẠP LÚC MỞ SESSION
+  ~/.claude/CLAUDE.md          (chỉ máy bạn)         ── riêng bạn ─────────┐
+  CLAUDE.md gốc repo           (commit, cả nhóm thấy) ── quy ước nhóm ──────┤
+  CLAUDE.md thư mục đang mở    (và các thư mục cha)   ── thư mục đang mở ───┤
+                                                                            ├──▶ CONTEXT
+NẠP KHI CLAUDE ĐỤNG TỚI FILE                                                │    (nối lại với nhau,
+  CLAUDE.md thư mục con        (file trong thư mục đó) ── thư mục con ──────┤     KHÔNG ghi đè)
+  .claude/rules/ có paths      (file khớp mẫu glob)    ── rule khớp file ───┘
+```
 
 | Hướng dẫn kiểu này | Đặt ở |
 | --- | --- |
@@ -428,20 +442,33 @@ Domain này hỏi cách viết prompt cho kết quả ổn định, lấy JSON �
 - **Nếu enum (danh sách giá trị cho phép) có thể thiếu trường hợp**, hãy thêm `other` kèm một field mô tả, và `unclear` cho ca mập mờ.
 
 **Sơ đồ: Chỉ retry khi tài liệu đã gửi có thông tin; số tự cộng lệch số ghi thì gắn cờ cho người kiểm**
-- Có
-- Có, còn lượt retry
-- kiểm lại
-- Không, hoặcđã hết lượt retry
-- Không
-- Lệch
-- Khớp
-- Kết quả trượt kiểm tra(sai định dạng, lệch nghĩa)?
-- Tài liệu đã gửicó thông tin đó?
-- Retry kèm tài liệu,kết quả sai, lỗi cụ thể
-- Chuyển cho người:để null
-- So calculated_totalvới stated_total
-- Chuyển cho người:gắn cờ để kiểm
-- Đi tiếp, dùng kết quả
+
+```
+Claude trích xuất xong
+        │
+        ▼
+Kết quả trượt kiểm tra? (sai định dạng, lệch nghĩa)
+   │
+   ├── KHÔNG ─────────────────────────────┐
+   │                                      ▼
+   │                     So calculated_total với stated_total
+   │                          │                    │
+   │                        KHỚP                  LỆCH
+   │                          ▼                    ▼
+   │                  Đi tiếp, dùng kết quả   Chuyển cho người: gắn cờ để kiểm
+   │
+   └── CÓ
+        ▼
+   Tài liệu đã gửi có chứa thông tin đó không?
+        │                               │
+   CÓ, còn lượt retry          KHÔNG, hoặc đã hết lượt retry
+        ▼                               ▼
+   Retry, gửi kèm:              Chuyển cho người: để field = null
+   tài liệu + kết quả sai
+   + lỗi cụ thể
+        │
+        └──→ quay lại bước "Kết quả trượt kiểm tra?"
+```
 
 Field thêm vào schema cũng giúp đo chất lượng bot review. Muốn biết vì sao dev hay bỏ qua những gì bot báo, hãy thêm field `detected_pattern` vào từng phát hiện, rồi nhóm các lần bị bỏ qua theo field đó.
 
