@@ -186,6 +186,37 @@
   <li>Đội kỹ thuật thao tác hạ tầng: dùng CLI <code>aws</code> sẵn có với role chỉ đọc, không viết MCP riêng.</li>
   <li>Đàm phán với nhà cung cấp: A2A, vì agent của họ là hộp đen; trao đổi qua agent card và tác vụ, không chia sẻ prompt hay tool nội bộ.</li>
 </ol>
+<figure class="fig">
+  <div class="sc"><svg viewBox="0 0 640 330" role="img" aria-label="Ví dụ tồn kho: Claude Code, claude.ai và hai app nội bộ cùng kết nối một MCP server remote có OAuth, server này gọi dịch vụ tồn kho; Claude Code dùng CLI aws với role chỉ đọc để thao tác hạ tầng AWS; agent mua hàng giao tác vụ đàm phán qua A2A cho agent hộp đen của nhà cung cấp ở bên kia ranh giới tổ chức, và cũng đọc tồn kho qua MCP">
+    <defs><marker id="m2309" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="ah"/></marker></defs>
+    <rect x="10" y="10" width="146" height="46" rx="6" class="b-sys"/><text x="83" y="30" class="t tb" text-anchor="middle">Claude Code</text><text x="83" y="46" class="ts" text-anchor="middle">đội kỹ thuật</text>
+    <rect x="170" y="10" width="146" height="46" rx="6" class="b-sys"/><text x="243" y="30" class="t tb" text-anchor="middle">claude.ai</text><text x="243" y="46" class="ts" text-anchor="middle">đội kinh doanh</text>
+    <rect x="330" y="10" width="146" height="46" rx="6" class="b-sys"/><text x="403" y="30" class="t tb" text-anchor="middle">App nội bộ A</text><text x="403" y="46" class="ts" text-anchor="middle">gọi Claude API</text>
+    <rect x="490" y="10" width="146" height="46" rx="6" class="b-sys"/><text x="563" y="30" class="t tb" text-anchor="middle">App nội bộ B</text><text x="563" y="46" class="ts" text-anchor="middle">gọi Claude API</text>
+    <path d="M83,56 L250,108" class="ln" marker-end="url(#m2309)"/>
+    <path d="M243,56 L295,108" class="ln" marker-end="url(#m2309)"/>
+    <path d="M403,56 L345,108" class="ln" marker-end="url(#m2309)"/>
+    <path d="M563,56 L390,108" class="ln" marker-end="url(#m2309)"/>
+    <text x="320" y="86" class="ts tb halo" text-anchor="middle">① MCP · OAuth</text>
+    <rect x="200" y="110" width="240" height="50" rx="6" class="b-done"/><text x="320" y="131" class="t tb" text-anchor="middle">MCP server remote: tồn kho</text><text x="320" y="148" class="ts" text-anchor="middle">mỗi người chỉ thấy kho được phép</text>
+    <path d="M440,135 H488" class="ln" marker-end="url(#m2309)"/>
+    <rect x="490" y="113" width="146" height="44" rx="6" class="b-step"/><text x="563" y="132" class="t tb" text-anchor="middle">Dịch vụ tồn kho</text><text x="563" y="148" class="ts" text-anchor="middle">hệ thống gốc</text>
+    <path d="M30,56 V196" class="ln" marker-end="url(#m2309)"/>
+    <text x="38" y="122" class="ts tb">② CLI aws</text><text x="38" y="136" class="ts">role chỉ đọc</text>
+    <rect x="10" y="198" width="150" height="44" rx="6" class="b-step"/><text x="85" y="217" class="t tb" text-anchor="middle">Hạ tầng AWS</text><text x="85" y="233" class="ts" text-anchor="middle">không viết MCP mới</text>
+    <path d="M280,248 V164" class="ln-dash" marker-end="url(#m2309)"/>
+    <text x="288" y="210" class="ts halo">cũng đọc tồn kho qua MCP</text>
+    <rect x="200" y="250" width="160" height="46" rx="6" class="b-sys"/><text x="280" y="270" class="t tb" text-anchor="middle">Agent mua hàng</text><text x="280" y="286" class="ts" text-anchor="middle">công ty bạn</text>
+    <path d="M415,226 V249 M415,263 V287 M415,301 V313" class="ln-warn"/>
+    <text x="415" y="325" class="ts" text-anchor="middle">ranh giới hai tổ chức</text>
+    <path d="M360,265 H468" class="ln" marker-end="url(#m2309)"/>
+    <text x="415" y="259" class="ts tb halo" text-anchor="middle">③ A2A: giao tác vụ</text>
+    <path d="M470,283 H362" class="ln" marker-end="url(#m2309)"/>
+    <text x="415" y="297" class="ts halo" text-anchor="middle">trả kết quả</text>
+    <rect x="470" y="250" width="166" height="46" rx="6" class="b-warn"/><text x="553" y="270" class="t tb" text-anchor="middle">Agent nhà cung cấp</text><text x="553" y="286" class="ts" text-anchor="middle">hộp đen · có agent card</text>
+  </svg></div>
+  <figcaption>Hình 2. Ví dụ tồn kho: MCP cho bốn nơi dùng chung, CLI cho hạ tầng, A2A cho đàm phán với nhà cung cấp.</figcaption>
+</figure>
 <div class="split wrongright">
   <div class="box wrong"><div class="hd">Sai</div>Mỗi app tự viết tích hợp riêng tới dịch vụ tồn kho; bốn bản code, bốn cách phân quyền.</div>
   <div class="box right"><div class="hd">Đúng</div>Một MCP server dùng chung, phân quyền tập trung; app nào cần cũng kết nối được.</div>
@@ -237,7 +268,7 @@
     <li>Rerank để chọn ít chunk tốt nhất.</li>
     <li>Claude trả lời dựa trên chunk, bật citations để kiểm chứng.</li>
   </ol>
-  <figcaption>Hình 2. Pipeline RAG có contextual retrieval, truy xuất lai và rerank.</figcaption>
+  <figcaption>Hình 3. Pipeline RAG có contextual retrieval, truy xuất lai và rerank.</figcaption>
 </figure>
 <p>Theo Anthropic, contextual embeddings cộng contextual BM25 giảm số lần truy xuất thất bại khoảng <strong>49%</strong>, thêm rerank thì khoảng <strong>67%</strong>. Anthropic không cung cấp model embedding; tài liệu dùng Voyage AI hoặc nhà cung cấp khác.</p>
 <div class="tw"><table>
@@ -377,7 +408,7 @@
     <li>Giảm còn 8 chunk, rerank ít ứng viên hơn, cache phần system prompt tĩnh: còn 2,6 giây.</li>
     <li>Chạy lại eval sau mỗi thay đổi: độ chính xác vẫn trên ngưỡng, nên giữ cấu hình mới.</li>
   </ol>
-  <figcaption>Hình 3. Ngân sách độ trễ: đo từng khâu, cắt khâu lớn nhất, kiểm lại độ chính xác (số liệu minh hoạ).</figcaption>
+  <figcaption>Hình 4. Ngân sách độ trễ: đo từng khâu, cắt khâu lớn nhất, kiểm lại độ chính xác (số liệu minh hoạ).</figcaption>
 </figure>
 <p><strong>Ví dụ chạy từng bước.</strong> Trợ lý tra cứu chính sách đạt độ chính xác 92,5% nhưng p95 là 4,2 giây, trong khi SLA là 3 giây.</p>
 <ol>
