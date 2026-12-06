@@ -85,6 +85,8 @@ Dùng `Dockerfile` + `render.yaml`. Ổ đĩa trên Render free bị xoá mỗi 
 
 ## Tài liệu (`notes/`)
 
+Trang 📖 Tài liệu hiện **tất cả** tài liệu của cả 5 kỳ thi trong một cây (không phụ thuộc kỳ thi chọn ở thanh trên): Tổng quan chung · từng kỳ thi (Thông tin kỳ thi, Ôn nhanh, Câu hỏi luyện, Ghi chú cá nhân, bài học nguồn theo domain) · Bài học chung · Ghi chú chung. Cây được dựng ở `web/lib/noteTree.ts` chỉ từ đường dẫn file và `exams` trong frontmatter: file mới đặt đúng chỗ (`tai-lieu-nguon/<mã-kỳ-thi>/…`, `ghi-chu-ca-nhan/…` có `exams: [MÃ]`) sẽ tự vào đúng mục, không cần sửa code.
+
 - `00-tong-quan.md`, `exams/<MÃ>.md`: tự viết từ Exam Guide v1.0, FAQ của Anthropic Partner Academy, Pearson VUE và docs chính thức. Cuối mỗi mục có ghi nguồn.
 - `lessons/*.html`: 23 bài học (bản v0.39 của artifact nói trên: 01 nhập môn, 02–14 CCDV-F, 15–17 CCAO-F, 18 CCAR-F, 19–22 CCAR-P, 23 phụ lục Academy) và trang `glossary.html` (711 thuật ngữ), có ghi nguồn ở đầu mỗi trang. Chuyển bằng `node scripts/import-lessons.ts <thư mục>`.
 - Cập nhật khi artifact đổi: tải toàn bộ file của artifact bằng Artifact tool, chạy `npm run import-ccx -- <thư mục>/assets` **trước**, rồi `node scripts/import-lessons.ts <thư mục>` (script xoá các file bài học mà artifact không còn dùng).

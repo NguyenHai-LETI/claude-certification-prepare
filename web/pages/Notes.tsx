@@ -1,36 +1,29 @@
-// 📖 Tài liệu (/notes/<path>#anchor): tree grouped by NoteEntry.group (filtered by the selected exam, "hiện tất cả"),
-// search (notes + questions), content (Markdown → marked → DOMPurify, or lesson HTML → DOMPurify) inside
-// <article class="lesson">, table of contents from `headings`, hash anchors scrolled into view after render.
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+// 📖 Tài liệu (/notes/<path>#anchor): TẤT CẢ tài liệu của mọi kỳ thi trong một cây (không lọc theo kỳ thi đang chọn ở thanh trên):
+// mục lớn (tổng quan · từng kỳ thi · bài học chung · ghi chú chung) → nhóm → tài liệu, xem lib/noteTree.ts.
+// Ô tìm kiếm (note + câu hỏi) ở đầu cột trái, nội dung (Markdown → marked → DOMPurify, hoặc HTML bài học → DOMPurify)
+// trong <article class="lesson">, mục lục từ `headings`, neo `#hash` cuộn tới sau khi render.
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { enc, qs } from '../lib/api.ts';
 import { navigate, noteHref, useRoute, Link } from '../lib/router.ts';
 import { useFetch, useStore } from '../lib/store.tsx';
 import { findAnchor, renderMarkdown, sanitizeLesson } from '../lib/markdown.tsx';
+import { buildNoteTree, sectionOf, type NoteGroup, type NoteSection } from '../lib/noteTree.ts';
 import { Empty, ErrorBox, Loading } from '../components/ui.tsx';
 import { QuestionModal } from '../components/QuestionDetail.tsx';
 import type { NoteEntry, NoteFile, SearchHit } from '../../shared/types.ts';
 
-const GROUP_ORDER = ['Tổng quan', 'Kỳ thi', 'Bài học'];
-
 export function Notes() {
   const route = useRoute();
-  const { exam } = useStore();
+  const { examOf } = useStore();
   const path = route.parts.slice(1).join('/');
   const { data: entries, error: listError } = useFetch<NoteEntry[]>('/api/notes', ['notes']);
-  const [showAll, setShowAll] = useState(false);
   const [treeOpen, setTreeOpen] = useState(false);
 
   useEffect(() => setTreeOpen(false), [path]);
 
-  const groups = useMemo(() => {
-    const list = (entries ?? []).filter((e) => showAll || !e.exams?.length || e.exams.includes(exam) || e.path === path);
-    const m = new Map<string, NoteEntry[]>();
-    for (const e of list) m.set(e.group, [...(m.get(e.group) ?? []), e]);
-    return [...m.entries()].sort(
-      (a, b) => (GROUP_ORDER.indexOf(a[0]) + 1 || 99) - (GROUP_ORDER.indexOf(b[0]) + 1 || 99) || a[0].localeCompare(b[0]),
-    );
-  }, [entries, showAll, exam, path]);
-  const hidden = (entries?.length ?? 0) - groups.reduce((s, [, xs]) => s + xs.length, 0);
+  const tree = useMemo(() => buildNoteTree(entries ?? [], examOf), [entries, examOf]);
+  const activeSection = useMemo(() => sectionOf(tree, path), [tree, path]);
+  const total = entries?.length ?? 0;
 
   return (
     <div className="notes-layout">
@@ -42,61 +35,125 @@ export function Notes() {
         <nav className={`notes-tree card ${treeOpen ? 'open' : ''}`} aria-label="Tài liệu">
           <ErrorBox error={listError} />
           {!entries && !listError && <Loading />}
-          {groups.map(([g, xs]) => (
-            <div key={g} className="tree-group">
-              <div className="tree-head">{g}</div>
-              {xs.map((e) => (
-                <Link key={e.path} to={noteHref(e.path)} className={`tree-link ${e.path === path ? 'active' : ''}`} aria-current={e.path === path ? 'page' : undefined}>
-                  {e.title}
-                </Link>
+          {path && (
+            <Link to="/notes" className="tree-link tree-all">
+              ← Tất cả tài liệu {total ? `(${total})` : ''}
+            </Link>
+          )}
+          {tree.map((s) => (
+            <Fold key={s.key} className="tree-section" forceOpen={s.key === activeSection} summary={<SectionTitle s={s} />}>
+              {s.groups.map((g) => (
+                <GroupList key={g.key} g={g} path={path} />
               ))}
-            </div>
+            </Fold>
           ))}
-          <label className="row tiny muted" style={{ marginTop: 10 }}>
-            <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
-            Hiện tất cả {hidden > 0 && !showAll ? `(+${hidden} của kỳ thi khác)` : ''}
-          </label>
         </nav>
       </aside>
-      <div className="notes-main">{path ? <NoteView path={path} /> : <NotesIndex groups={groups} />}</div>
+      <div className="notes-main">{path ? <NoteView path={path} /> : <NotesIndex tree={tree} total={total} />}</div>
     </div>
   );
 }
 
-function NotesIndex({ groups }: { groups: [string, NoteEntry[]][] }) {
-  const { exam } = useStore();
+/** <details> có trạng thái mở/đóng riêng; tự mở khi `forceOpen` chuyển sang true (tài liệu đang xem nằm trong đó). */
+function Fold({ summary, children, className, forceOpen }: { summary: ReactNode; children: ReactNode; className: string; forceOpen?: boolean }) {
+  const [open, setOpen] = useState(!!forceOpen);
+  useEffect(() => {
+    if (forceOpen) setOpen(true);
+  }, [forceOpen]);
+  return (
+    <details className={className} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>{summary}</summary>
+      {children}
+    </details>
+  );
+}
+
+function SectionTitle({ s }: { s: NoteSection }) {
+  return (
+    <span className="tree-title">
+      <span className="strong">{s.title}</span>
+      <span className="tree-count">{s.count}</span>
+    </span>
+  );
+}
+
+function GroupList({ g, path }: { g: NoteGroup; path: string }) {
+  const links = g.items.map((e) => (
+    <Link key={e.path} to={noteHref(e.path)} className={`tree-link ${e.path === path ? 'active' : ''}`} aria-current={e.path === path ? 'page' : undefined}>
+      {e.title}
+    </Link>
+  ));
+  if (g.domain)
+    return (
+      <Fold className="tree-domain" forceOpen={g.items.some((e) => e.path === path)} summary={<span className="tree-glabel">{g.label} <span className="tree-count">{g.items.length}</span></span>}>
+        {links}
+      </Fold>
+    );
+  return (
+    <div className="tree-group">
+      <div className="tree-head">{g.label}</div>
+      {links}
+    </div>
+  );
+}
+
+function NotesIndex({ tree, total }: { tree: NoteSection[]; total: number }) {
   return (
     <div className="stack">
       <div className="page-head">
         <div>
           <h1>📖 Tài liệu</h1>
-          <p>Ghi chú ôn thi theo kỳ thi {exam} — chọn một mục ở danh sách hoặc tìm kiếm.</p>
+          <p>
+            Toàn bộ {total} tài liệu của cả 5 kỳ thi, gom theo kỳ thi và loại tài liệu. Chọn ở danh sách bên trái, ở đây, hoặc tìm kiếm.
+          </p>
         </div>
       </div>
-      {groups.map(([g, xs]) => (
-        <section key={g} className="card">
-          <h2>{g}</h2>
-          <div className="note-cards">
-            {xs.map((e) => (
-              <Link key={e.path} to={noteHref(e.path)} className="note-card">
-                <span className="strong">{e.title}</span>
-                <span className="tiny muted mono">{e.path}</span>
-                {e.exams && e.exams.length > 0 && (
-                  <span className="row" style={{ gap: 4 }}>
-                    {e.exams.map((x) => (
-                      <span key={x} className="badge">
-                        {x}
+      {tree.length > 1 && (
+        <div className="note-jump row" aria-label="Chuyển nhanh tới mục">
+          {tree.map((s) => (
+            <a key={s.key} href={`#sec-${s.key}`} className="chip" onClick={(e) => jump(e, s.key)}>
+              {s.title} <span className="tree-count">{s.count}</span>
+            </a>
+          ))}
+        </div>
+      )}
+      {tree.map((s) => (
+        <section key={s.key} id={`sec-${s.key}`} className="card note-section">
+          <h2>
+            {s.title} {s.hint && <span className="tiny muted note-hint">{s.hint}</span>}
+          </h2>
+          {s.groups.map((g) => (
+            <div key={g.key} className="note-group">
+              <div className="tree-head">
+                {g.label} <span className="tree-count">{g.items.length}</span>
+              </div>
+              <div className="note-list">
+                {g.items.map((e) => (
+                  <Link key={e.path} to={noteHref(e.path)} className="note-item">
+                    {e.title}
+                    {s.code === undefined && e.exams && e.exams.length > 0 && (
+                      <span className="row" style={{ gap: 4 }}>
+                        {e.exams.map((x) => (
+                          <span key={x} className="badge">
+                            {x}
+                          </span>
+                        ))}
                       </span>
-                    ))}
-                  </span>
-                )}
-              </Link>
-            ))}
-          </div>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ))}
         </section>
       ))}
     </div>
   );
+}
+
+function jump(e: MouseEvent, key: string) {
+  e.preventDefault();
+  document.getElementById(`sec-${key}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 
 function NoteView({ path }: { path: string }) {
@@ -182,7 +239,6 @@ function NoteView({ path }: { path: string }) {
 }
 
 function SearchBox() {
-  const { exam } = useStore();
   const [q, setQ] = useState('');
   const [term, setTerm] = useState('');
   const [qid, setQid] = useState<string>();
@@ -190,7 +246,7 @@ function SearchBox() {
     const t = setTimeout(() => setTerm(q.trim()), 250);
     return () => clearTimeout(t);
   }, [q]);
-  const { data: hits, loading, error } = useFetch<SearchHit[]>(term.length >= 2 ? `/api/search${qs({ q: term, exam })}` : null);
+  const { data: hits, loading, error } = useFetch<SearchHit[]>(term.length >= 2 ? `/api/search${qs({ q: term })}` : null);
   return (
     <div className="note-search">
       <label className="sr-only" htmlFor="note-search">
