@@ -7,7 +7,7 @@ exams: [CCAR-P]
 
 - Nguồn: https://thoinao.vercel.app/study/ccar-p-tstudy (dữ liệu gốc của ThinhNH39, https://tstudy.vercel.app/study/ccar-p), revision 6, Exam Guide v1.0.
 - Crawl ngày 2026-12-04. Tiếng Anh nguyên bản. Có 98 câu chọn 1, 58 câu chọn nhiều, 10 câu Yes/No hoặc ghép cặp.
-- Nguồn **không gắn domain** cho câu hỏi. Danh sách câu D1 do mình phân loại theo nội dung, xem [ccar-p-d1-cau-hoi-thi.md](ccar-p-d1-cau-hoi-thi.md).
+- Nguồn **không gắn domain** cho câu hỏi. Mình phân loại theo nội dung và tách ra từng file: [D1](ccar-p-d1-cau-hoi-thi.md), [D2](ccar-p-d2-cau-hoi-thi.md), [D3](ccar-p-d3-cau-hoi-thi.md), [D4](ccar-p-d4-cau-hoi-thi.md), [D5](ccar-p-d5-cau-hoi-thi.md), [D6](ccar-p-d6-cau-hoi-thi.md), [D7](ccar-p-d7-cau-hoi-thi.md).
 - Ghi chú của nguồn: một số khoá đáp án có chỗ bất đồng (câu 7, 68) và câu 64, 66, 70 trích dẫn tài liệu OpenAI. Câu 128–130 là câu minh hoạ.
 
 ### Câu 1 (chọn 2)

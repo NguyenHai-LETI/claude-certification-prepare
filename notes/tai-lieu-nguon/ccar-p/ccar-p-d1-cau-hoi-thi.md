@@ -167,7 +167,7 @@ A team is choosing between orchestrator-workers and parallelization by sectionin
 
 ---
 
-### Câu 135 (chọn 1)
+### Câu 135 (chọn 1) ✅ đã làm
 
 A team is building an agent that must audit a large codebase across three distinct dimensions: security vulnerabilities, code quality, and test coverage. Each dimension requires a different set of tools and a different area of focus.
 
